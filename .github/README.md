@@ -2,11 +2,11 @@
 
 Your bank accounts, investments, loans, insurance and tax in one place, on your own computer. For Germany and India, on Mac and Windows.
 
-**This is a test version (0.22).** Compare the first results with your bank before you rely on them. The forecasts are estimates and not advice.
+**This is a test version (0.23).** Compare the first results with your bank before you rely on them. The forecasts are estimates and not advice.
 
 ## Download
 
-**[Download Vellhold 0.22](https://github.com/VikramGopalan/vellhold/raw/main/download/Vellhold-0.22.zip)** (1 MB, the same file for Mac and Windows)
+**[Download Vellhold 0.23](https://github.com/VikramGopalan/vellhold/raw/main/download/Vellhold-0.23.zip)** (1 MB, the same file for Mac and Windows)
 
 ![The start page of Vellhold with an invented household](home.png)
 
@@ -34,7 +34,7 @@ There is no account and no cloud. Your figures stay in the folder on your comput
 
 ## A new version
 
-Download the [update file 0.22](https://github.com/VikramGopalan/vellhold/raw/main/download/Vellhold-update-0.22.vellhold). It ends with ".vellhold". Do not unpack it. In the app, open Settings, New version and choose the file. Your figures stay.
+Download the [update file 0.23](https://github.com/VikramGopalan/vellhold/raw/main/download/Vellhold-update-0.23.vellhold). It ends with ".vellhold". Do not unpack it. In the app, open Settings, New version and choose the file. Your figures stay.
 
 ## A problem or a wish?
 
