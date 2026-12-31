@@ -87,6 +87,10 @@ def roll(today=None):
                     if v is None and a["cls"] != "Cash": rows[m]["flow"][i] = typed[m]  # the day it was bought is no gain
                     v = typed[m]
                 if v is not None: rows[m]["bal"][i] = v
+    for i, L in (c.get("paid") or {}).items():  # paid in every month, so only the interest counts as growth
+        first = min(c["entries"].get(i) or [now])
+        for m, v in L.items():
+            if m in rows and m > first: rows[m]["flow"][i] = round(rows[m]["flow"].get(i, 0) + v, 2)
     for i, L in (c.get("interest") or {}).items():
         for m, v in L.items():
             if m in rows: rows[m]["inc"][i] = v
@@ -183,7 +187,7 @@ def value(j):
 def remove(i):
     c = config()
     if any(x["acct"] == i for x in things().values()): raise No("There are purchases in this account. It stays.")
-    c["accounts"] = [a for a in c["accounts"] if a["id"] != i]; c["entries"].pop(i, None); c["loans"].pop(i, None); (c.get("banks") or {}).pop(i, None); keep(c)
+    c["accounts"] = [a for a in c["accounts"] if a["id"] != i]; c["entries"].pop(i, None); c["loans"].pop(i, None); (c.get("banks") or {}).pop(i, None); (c.get("paid") or {}).pop(i, None); keep(c)
 
 
 CODE = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")

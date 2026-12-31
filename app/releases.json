@@ -1,8 +1,8 @@
 {
- "version": "0.24",
+ "version": "0.25",
  "releases": [
   {
-   "v": "0.24",
+   "v": "0.25",
    "date": "2026-12-31",
    "title": "Fixed bugs and small improvements",
    "groups": [
@@ -10,7 +10,7 @@
      "In this version",
      [
       "Fixed bugs.",
-      "Small improvements in the first screen."
+      "The passbook of the EPFO can be uploaded (India)."
      ]
     ]
    ]

@@ -268,6 +268,11 @@ def statement(body, word, want):
     from connectors import bank_pdf, pdfwords
     if pdfwords.locked(body) and not word:
         return {"locked": "It opens only with a password. The e-mail or the web page of your bank says which one, often it is made of your name and your date of birth, or your customer number."} if want == "bank" else None
+    if want == "any" and land.code() == "IN" and not pdfwords.locked(body):
+        from connectors import epf
+        try:
+            if epf.knows(pdfwords.text(body)): return None
+        except Exception: pass
     try: L = pdfwords.lines(body, word)
     except pdfwords.Locked: return {"locked": "This password does not open it. Please try again."}
     except Exception as e:
@@ -311,6 +316,34 @@ def gold_letter(body):
     R = degussa.read(t)
     if not R: raise No("This is a gold savings plan, but its lines do not add up to the printed weight, so nothing was taken over. Type the grams in under Add data.")
     return degussa.table(R).encode()
+
+
+def passbook(p):
+    """the passbook of the provident fund. Its own sums prove every figure, so it counts at once. None if it is something else"""
+    from connectors import epf, pdfwords
+    try: t = open(p, encoding="utf-8", errors="replace").read() if p.endswith(".txt") else pdfwords.text(p)
+    except Exception: return None
+    if not epf.knows(t): return None
+    hand = " Please type the balance in, under Add data, EPF."
+    if land.code() != "IN": raise No("This is a passbook of the EPFO, in rupees. Your figures are in euros, so please type the balance in under Add data.")
+    if epf.old(t): raise No("This is the older form of the EPFO passbook. Download it again from the member page of the EPFO, or type the balance in under Add data, EPF.")
+    R = epf.read(t)
+    if not R: raise No("The figures of this passbook do not add up to its closing balance, so nothing was taken over." + hand)
+    B, F = epf.months(R, dt.date.today())
+    if not B: raise No("There is no balance in this passbook yet." + hand)
+    c = book.config(); E = c.setdefault("epf", {}); i = E.get(R["who"]); A = {a["id"]: a for a in c["accounts"]}
+    if i not in A:
+        i = next((a["id"] for a in c["accounts"] if a["cls"] == "Bonds" and re.search(r"\bEPF\b|provident", a["name"], re.I) and not re.search(r"\bPPF\b|public", a["name"], re.I) and a["id"] not in E.values() and a.get("from") != "trades"), None)
+    if not i:
+        n = "EPF" if not any(x in A for x in E.values()) else "EPF, account %d" % (1 + sum(x in A for x in E.values()))
+        i = book._id(n, set(A)); c["accounts"].append({"id": i, "name": n, "cls": "Bonds", "kind": "asset", "category": "Investments", "country": land.name(), "before": True})
+    E[R["who"]] = i; T = c["entries"].setdefault(i, {}); last = R["years"][-1]; e = last["end"].isoformat()[:7]
+    if not any(last["interest"][:2]) and T.get(e, 0) > B.get(e, 0): B.pop(e, None)   # a newer passbook knows the interest of this year already
+    top = max(B)
+    if e >= dt.date.today().isoformat()[:7]:             # the passbook of this year: a lower balance typed in for a later month was only a guess
+        for k in [k for k in T if k > top and T[k] < B[top]]: T.pop(k)
+    T.update(B); c.setdefault("paid", {}).setdefault(i, {}).update(F); m = max(B); book.keep(c)
+    return {"name": next(a["name"] for a in c["accounts"] if a["id"] == i), "v": B[m], "month": m, "years": len(R["years"]), "months": len(F)}
 
 
 def funds_letter(body):
@@ -396,6 +429,9 @@ def letter(f, kind):
     if kind not in ("loan", "cover", "pension", "pay", "tax", "any"): raise No("This is not possible here.")
     p = _place(f)
     if p.lower().endswith(".csv"): return table(p, kind)
+    if kind in ("any", "pension"):
+        x = passbook(p)
+        if x: d = os.path.join(paths.DATA, "letters"); os.makedirs(d, exist_ok=True); shutil.move(p, os.path.join(d, time.strftime("%Y%m%d-%H%M%S ") + os.path.basename(p))); return {"kind": "epf", "epf": x}
     if kind in ("any", "tax", "pay"):
         try: x = tax.look(p, kind == "tax")
         except tax.No as e: raise No(str(e))
