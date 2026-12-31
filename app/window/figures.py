@@ -19,6 +19,20 @@ FIRST = {"saving": ["Investments"], "outside": ["Transfer", "Carryover"], "cover
 def setting(): return {**FIRST, **store.load(SETTING, {})}
 
 
+def bond_funds(W, acc):
+    """bond funds that lie in an account for shares: what they were worth at the end of every month, so they count as bonds"""
+    H, T, every, out = book.things(), book.trades(), prices._all(), {}
+    for k, x in H.items():
+        a = acc.get(x.get("acct"))
+        if not a or a["cls"] != "Equity" or book.sort_of(k, x) != ("Fund", "Bonds"): continue
+        buys, sells, line = T["lots"].get(k, []), T["sells"].get(k, []), every.get(k) or {}; line = dict(sorted({**{r[0]: r[2] / r[1] for r in buys if r[1] and (not line or r[0] < min(line))}, **line}.items())); days, h = list(line), {}
+        for m in W["months"] if days else []:
+            e = book.end(m["m"]); u = sum(r[1] for r in buys if r[0] <= e) - sum(r[1] for r in sells if r[0] <= e)
+            if u > 1e-9: h[m["m"]] = [round(u * book._at(line, days, e), 2)]
+        out[k] = {"acct": x["acct"], "bonds": 1, "history": h}
+    return out
+
+
 def reasons(W, acc, bonds):
     """month by month: what every kind in every country is worth, and why net worth changed: [money put in, earned by investments, the exchange rate, homes and car, not recorded]."""
     kinds, why, old = [], [], None
@@ -60,12 +74,14 @@ def worth():
     for h in W["holdings"]:
         a = acc.get(h.get("acct")); fx = n["fx"] if a and a["ccy"] == "INR" else 1
         if a: cost.setdefault(a["id"], []).append({"id": h.get("id"), "isin": h.get("symbol"), "units": h.get("units"), "asOf": h.get("asOf"), "name": h["name"], "v": round((h.get("value") or 0) / fx, 2), "cost": round((h.get("cost") or 0) / fx, 2)})
-    kinds, why = reasons(W, acc, {}); by = setting()["by"]
+    B = bond_funds(W, acc); kinds, why = reasons(W, acc, B); by = setting()["by"]
     for a in now: a["by"] = by.get(a["id"])
     mix = {"Shares and funds": 0, "Gold": 0, "Cash and bonds": 0}
     for a in now:
         if a["debt"] or a["area"] == "home" or a["cls"] == "Other": continue
         mix["Gold" if a["cls"] == "Gold" else "Cash and bonds" if a["cls"] in ("Cash", "Bonds") else "Shares and funds"] += a["v"]
+    for x in B.values():
+        v = x["history"].get(n["m"], [0])[0]; mix["Shares and funds"] -= v; mix["Cash and bonds"] += v
     return {"months": out, "accounts": now, "inside": cost, "mix": [[k, round(v, 2)] for k, v in mix.items()], "range": W["settings"].get("allocRange"), "kinds": kinds, "why": why, "fx": n["fx"], "rates": [m["fx"] for m in W["months"]] if any(a["ccy"] == "INR" for a in acc.values()) else None, "usd": dollar.months([m["m"] for m in W["months"]]) if land.code() == "DE" else None, "asOf": n.get("asOf") or n["m"]}
 
 
@@ -152,10 +168,10 @@ def payments(month, cat):
 
 def invest():
     """the funds and shares, with their price lines, purchases and the own reason for each"""
-    D = J(paths.BROKER_DATA, d=None) or portfolio.look(); T, H, every, c = book.trades(), book.things(), prices._all(), book.config(); L = groups.look()["groups"]; g = {h["isin"]: x["name"] for x in L for h in x["holdings"]}; year = int(D["asOf"][:4]) - 5; out = []
+    D = J(paths.BROKER_DATA, d=None) or portfolio.look(); T, H, every, c = book.trades(), book.things(), prices._all(), book.config(); said = book.told(); L = groups.look()["groups"]; g = {h["isin"]: x["name"] for x in L for h in x["holdings"]}; year = int(D["asOf"][:4]) - 5; out = []
     for i, h in D["holdings"].items():
         si, x = h["P"]["SI"], H.get(i, {})
-        out.append({"isin": i, "acct": x.get("acct"), "name": h["name"], "group": g.get(i) or "", "units": h["qty"], "px": h["px"], "v": h["value"], "cost": h["invested"], "gain": round(h["value"] - h["invested"], 2), "xirr": si["xirr"], "msci": si["xmsci"], "sp": si["xsp"], "day": h["P"]["1D"]["gain"], "year": h["P"]["YTD"]["gain"], "line": [[d, v] for d, v in every.get(i, {}).items() if d >= "%d" % year], "buys": [[r[0], round(r[1], 4), round(r[2], 2)] for r in T["lots"].get(i, [])][::-1], "why": x.get("why"), "out": x.get("out")})
+        kind = book.sort_of(i, x, said.get(i)); out.append({"kind": kind[0], "type": kind[1], "isin": i, "acct": x.get("acct"), "name": h["name"], "group": g.get(i) or "", "units": h["qty"], "px": h["px"], "v": h["value"], "cost": h["invested"], "gain": round(h["value"] - h["invested"], 2), "xirr": si["xirr"], "msci": si["xmsci"], "sp": si["xsp"], "day": h["P"]["1D"]["gain"], "year": h["P"]["YTD"]["gain"], "line": [[d, v] for d, v in every.get(i, {}).items() if d >= "%d" % year], "buys": [[r[0], round(r[1], 4), round(r[2], 2)] for r in T["lots"].get(i, [])][::-1], "why": x.get("why"), "out": x.get("out")})
     o = D["overall"]; si = o["P"]["SI"]; today = dt.date.today(); nxt = []
     for p in c["plans"]:
         d = today.replace(day=p.get("day", 1))

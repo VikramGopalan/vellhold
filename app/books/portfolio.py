@@ -71,7 +71,7 @@ def look(today=None):
         flows = sorted([(r[0], r[2]) for r in buys] + [(r[0], -r[2]) for r in sells] + [(r[0], -r[1]) for r in T["divs"].get(k, [])]); v = u * px; whole += flows
         if u < 1e-9: continue
         u0 = sum(r[1] for r in buys if r[0] <= jan) - sum(r[1] for r in sells if r[0] <= jan); d1 = u * (px - line[days[-2]]) if len(days) > 1 and buys[-1][0] < days[-1] else 0; y = v - max(0, u0) * p(jan) - sum(a for d, a in flows if d > jan); day += d1; year += y
-        out[k] = {"name": x["name"], "cls": x.get("kind") or "Fund", "group": x.get("group") or "", "qty": round(u, 4), "px": px, "value": round(v, 2), "invested": round(cost, 2), "P": {"1D": {"gain": round(d1, 2)}, "YTD": {"gain": round(y, 2)}, "SI": result(flows, v, I, today)}}
+        out[k] = {"name": x["name"], "cls": book.sort_of(k, x)[0], "group": x.get("group") or "", "qty": round(u, 4), "px": px, "value": round(v, 2), "invested": round(cost, 2), "P": {"1D": {"gain": round(d1, 2)}, "YTD": {"gain": round(y, 2)}, "SI": result(flows, v, I, today)}}
         if x.get("group"): g = G.setdefault(x["group"], [[], 0]); g[0] += flows; g[1] += v
     v, c = sum(h["value"] for h in out.values()), sum(h["invested"] for h in out.values()); si = result(sorted(whole), v, I, today)
     D = {"asOf": last or today, "holdings": out, "groups": {n: {"P": {"SI": result(sorted(f), w, I, today)}} for n, (f, w) in G.items()}, "overall": {"value": round(v, 2), "invested": round(c, 2), "P": {"1D": {"gain": round(day, 2)}, "YTD": {"gain": round(year, 2)}, "SI": {**si, "gain": round(v - sum(a for _, a in whole), 2)}}}}

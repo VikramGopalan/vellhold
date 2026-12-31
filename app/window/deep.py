@@ -81,7 +81,10 @@ def inside(own):
     for k, x in H.items():
         if C.get(x.get("acct")) != "Equity": continue
         o = own.get(k); n = str(x.get("name") or "").lower(); w = next((a for a, b in WORDS if re.search(b, n)), None)
-        fund = x.get("kind") != "Stock" and re.search(r"\betf\b|fund|fonds|ishares|bees\b|xtrackers|amundi|vaneck|spdr|ucits|index|lyxor|invesco|wisdomtree", n)
+        kind, sort = book.sort_of(k, x, o); fund = kind == "Fund"
+        if fund and w == "india" and re.search(r"next ?-?50|mid ?-?cap|small ?-?cap|midcap|bank|\bit\b|pharma", n): w = "other"   # not the companies of the Nifty 50
+        if fund and (sort in ("Mixed", "Bonds", "Gold and silver") or not w and sort in ("Small companies", "Mid-size companies")): w = "other"
+        if fund and o and o.get("c") and not o.get("as") and (o.get("guess") or o.get("ai")): o = None
         out[k] = o or ({"as": w, "guess": True} if w and (fund or "msci" in n) else {"c": LAND[k[:2]], "s": "", "guess": True} if not fund and k[:2] in LAND else None)
     return out
 

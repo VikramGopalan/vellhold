@@ -377,3 +377,5 @@ select[data-tbs]{height:38px;border-radius:12px;border:1px solid var(--line);col
 .grid td{font-variant-numeric:tabular-nums}.grid td.me{font-weight:700;outline:2px solid var(--accent);outline-offset:-3px;border-radius:8px}
 
 #tp .wt:not([aria-selected=true]){opacity:.62}
+
+.invd{display:flex;gap:22px;align-items:center;flex-wrap:wrap}.invd>div:last-child{flex:1;min-width:190px}.invl{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:14px}.invl i{width:9px;height:9px;border-radius:3px;flex:none}.invl span{flex:1;min-width:0}

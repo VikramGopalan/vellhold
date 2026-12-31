@@ -309,7 +309,10 @@ def main():
     if started() and cats.ready():  # after a new release: what waited may be known now
         try: learn.act({"do": "sort"})
         except Exception as e: print("Sorting:", type(e).__name__)
-    if started(): book.cash_again()
+    if started():
+        book.cash_again()
+        try: learn.plans_again()
+        except Exception as e: print("Savings plans:", type(e).__name__)
     if not os.environ.get("VELLHOLD_TRIAL"): threading.Thread(target=clock, daemon=True).start()
     print("Vellhold runs on http://127.0.0.1:%d/app. Close this window to end it." % PORT, flush=True)
     if "--quiet" not in sys.argv: threading.Timer(.6, lambda: webbrowser.open("http://127.0.0.1:%d/app" % PORT)).start()

@@ -119,6 +119,29 @@ def left(buys, sells):
 
 
 # ---------- what is typed in the app ----------
+TYPES = [("Gold and silver", r"\bgold\b|\bsilver\b"), ("Bonds", r"\bbonds?\b|\bgilt\b|\bdebt\b|liquid|overnight|money market|duration|banking (?:and|&) psu|corporate b|credit risk|treasury|anleihe|renten"),
+         ("Tax saver", r"\belss\b|tax ?saver"), ("Mixed", r"hybrid|balanced|multi[- ]?asset|allocation|equity savings|arbitrage|retirement|children|mischfonds|lifestrategy"),
+         ("Index funds", r"\bindex\b|nifty|sensex|\betf\b|bees\b|msci|s ?& ?p ?\d|stoxx|ftse|all[- ]?world|acwi|ishares|xtrackers|amundi|vaneck|spdr|lyxor|invesco|wisdomtree|vanguard"),
+         ("Small companies", r"small ?-?cap"), ("Large and mid-size companies", r"large (?:&|and) ?mid"), ("Mid-size companies", r"mid ?-?cap"), ("Large companies", r"large ?-?cap|blue ?chip|top 100"),
+         ("Companies of every size", r"flexi ?-?cap|multi ?-?cap|focus(?:ed)?\b|\bvalue\b|contra\b")]
+FUND = re.compile(r"\bfunds?\b|fonds|\bucits\b|\bidcw\b|\b(?:direct|regular)\b.{0,12}\b(?:plan|growth|option)\b|\bgrowth (?:direct|regular|option|plan)|\belss\b|(?:large|mid|small|flexi|multi) ?-?cap\b|\betf\b|bees\b|ishares|xtrackers|amundi|vaneck|spdr|lyxor|invesco|wisdomtree|vanguard|\bindex\b|\bnifty|\bsensex|\bmsci\b|\bdeka|\bdws\b|\bunion ?inv|\buni(?:global|rak|fav)|carmignac|flossbach")
+
+
+def told():
+    """what the person said about a holding, on the page What you own"""
+    return store.load(os.path.join(paths.DATA, "settings", "window.json"), {}).get("inside", {})
+
+
+def sort_of(k, x, said=None):
+    """("Stock", "Fund" or "Gold", what kind of fund). In India the ISIN says it for sure: INF is a fund, INE a company. Else the name does"""
+    n = str(x.get("name") or "").lower()
+    if x.get("kind") == "Gold" or k == GRAMS: return "Gold", "Gold and silver"
+    if x.get("kind") == "Stock" or re.match(r"INE|IN9", k): return "Stock", "Companies"
+    said = said or {}; one = said.get("c") and not said.get("as") and not said.get("ai")
+    if not re.match(r"INF|XF", k) and (one or not FUND.search(n) and not said.get("as") and not re.match(r"IE|LU", k)): return ("Fund", "Bonds") if k.startswith("IN0") else ("Stock", "Companies")
+    return "Fund", next((t for t, r in TYPES if re.search(r, n)), "Other funds")
+
+
 def _id(name, have):
     a = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "account"; n, k = a, 1
     while n in have: k += 1; n = "%s-%d" % (a, k)

@@ -89,9 +89,10 @@ def look():
         x["parts"] = [round(v, 2) for v in x["parts"]]
         if idx and min(idx) <= f[1] and f[1]: g = portfolio._between(idx); x["idx"] = round((g(f[2]) / g(f[1]) - 1) * 100, 1)
         each[k] = x
+    said = book.told()
     for k, x in H.items():
         w = what.get(k) or {}
-        if (not w.get("c") and x.get("kind") != "Stock") or not T["lots"].get(k): continue
+        if book.sort_of(k, x, said.get(k))[0] != "Stock" or not T["lots"].get(k): continue
         F = sorted([(r[0], r[2]) for r in T["lots"][k]] + [(r[0], -r[2]) for r in T["sells"].get(k, [])] + [(r[0], -r[1]) for r in T["divs"].get(k, [])]); v = held[k]["value"] if k in held else 0; q = portfolio.like(F, idx, today)
         pick.append({"isin": k, "name": x["name"], "put": round(sum(a for _, a in F if a > 0), 2), "gain": round(v - sum(a for _, a in F), 2), "like": None if q is None else round(q - sum(a for _, a in F), 2), "held": k in held})
     sale = []
@@ -103,4 +104,4 @@ def look():
             break
     years = {}
     for r in S: y = years.setdefault(r[0][:4], [0, 0]); y[0 if (r[3] or 0) >= 0 else 1] += r[3] or 0
-    return {"each": each, "risk": risk(P, held, I), "pick": sorted(pick, key=lambda x: -(x["gain"] - (x["like"] or 0))), "sales": sorted(sale, key=lambda x: x["d"], reverse=True), "won": [[y, round(a, 2), round(b, 2)] for y, (a, b) in sorted(years.items())], "flows": flows(T, H), "fees": s.get("fees", {}), "stock": [k for k in held if (what.get(k) or {}).get("c")]}
+    return {"each": each, "risk": risk(P, held, I), "pick": sorted(pick, key=lambda x: -(x["gain"] - (x["like"] or 0))), "sales": sorted(sale, key=lambda x: x["d"], reverse=True), "won": [[y, round(a, 2), round(b, 2)] for y, (a, b) in sorted(years.items())], "flows": flows(T, H), "fees": s.get("fees", {}), "stock": [k for k in held if book.sort_of(k, H.get(k, {}), said.get(k))[0] == "Stock"]}

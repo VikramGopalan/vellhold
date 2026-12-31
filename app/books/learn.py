@@ -186,17 +186,41 @@ def sync():
 
 # ---------- the list of trades ----------
 def plans():
-    """a savings plan: the same security in each of the last three months, for about the same sum"""
-    T, H, out = book.trades()["lots"], book.things(), []
+    """savings plans (SIPs): the same security for about the same sum in each of three months one after the other. Several plans of one fund, on different days or with different sums, are added up"""
+    T, H, out, now = book.trades()["lots"], book.things(), [], dt.date.today()
+    def window(M, m):
+        """the purchases of month m that were there in both months before as well"""
+        rest = [sorted(M.get(book.step(m, -i), []), key=lambda r: r[2]) for i in (1, 2)]; got = []
+        for r in sorted(M.get(m, []), key=lambda r: -r[2]):
+            hit = [min((x for x in L if abs(x[2] - r[2]) <= max(x[2], r[2]) * .1), key=lambda x: (abs(x[2] - r[2]), abs(int(x[0][8:]) - int(r[0][8:]))), default=None) for L in rest]
+            if None in hit: continue
+            for L, x in zip(rest, hit): L.remove(x)
+            got.append(r)
+        return got
     for k, L in T.items():
-        if len(L) < 3: continue
-        M = {}
-        for r in L: M.setdefault(r[0][:7], r)
-        m = max(M); three = [m, book.step(m, -1), book.step(m, -2)]
-        if months(m, dt.date.today().isoformat()) > 2 or any(x not in M for x in three): continue
-        V = [M[x][2] for x in three]
-        if max(V) - min(V) <= max(V) * .1: out.append({"isin": k, "name": H[k]["name"], "amount": round(V[0]), "day": min(28, int(M[m][0][8:]))})
+        if len(L) < 3 or k not in H: continue
+        M = defaultdict(list)
+        for r in L: M[r[0][:7]].append(r)
+        m, this = max(M), now.isoformat()[:7]
+        if months(m, now.isoformat()) > 2: continue
+        got = window(M, m)
+        if m == this:                                    # this month is not over: what came last month and is still due counts as well
+            left = list(got)
+            for r in window(M, book.step(m, -1)):
+                x = next((x for x in left if abs(x[2] - r[2]) <= max(x[2], r[2]) * .1), None)
+                if x: left.remove(x)
+                elif int(r[0][8:]) + 7 >= now.day: got.append(r)
+        if got: big = max(got, key=lambda r: r[2]); out.append({"isin": k, "name": H[k]["name"], "amount": sum(round(r[2]) for r in got), "day": min(28, int(big[0][8:])), "each": sorted([min(28, int(r[0][8:])), round(r[2])] for r in got)})
     return out
+
+
+def plans_again():
+    """what the app learned before is brought up to date with the newest purchases. New ones come in, except those the person said have ended"""
+    c = book.config()
+    if c.get("sample"): return
+    new, no = {p["isin"]: p for p in plans()}, set(kept()["no"]); L = [new.pop(p["isin"], p) for p in c["plans"]] + [p for i, p in new.items() if i not in no]
+    if kept().get("done") is not True and not c["plans"]: return   # the guided start asks first
+    if L != c["plans"]: c["plans"] = L; store.save(paths.CONFIG, c)
 
 
 def shares():
@@ -632,7 +656,7 @@ def act(j):
     if do == "category.drop": cats.drop(j); return state()
     if do == "reopen": s.update(step=0, done=False); store.save(KEPT, s); return state()
     if do == "sort": n, left = sort(); sync(); book.roll(); return {"sorted": n, "open": left}
-    if do == "prices": lost = [] if (store.load(paths.CONFIG, None) or {}).get("sample") else portfolio.renew(); portfolio.look(); book.roll(); return {"lost": lost}
+    if do == "prices": lost = [] if (store.load(paths.CONFIG, None) or {}).get("sample") else portfolio.renew(); portfolio.look(); plans_again(); book.roll(); return {"lost": lost}
     if do == "assign": return {"n": assign(j), **state()}
     if do == "step": s["step"] = max(0, min(20, int(j.get("n") or 0))); s["done"] = bool(j.get("done")) or s["done"]; store.save(KEPT, s); return state()
     if do == "tick":
