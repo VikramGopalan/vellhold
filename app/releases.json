@@ -1,8 +1,8 @@
 {
- "version": "0.23",
+ "version": "0.24",
  "releases": [
   {
-   "v": "0.23",
+   "v": "0.24",
    "date": "2026-12-31",
    "title": "Fixed bugs and small improvements",
    "groups": [
@@ -10,7 +10,7 @@
      "In this version",
      [
       "Fixed bugs.",
-      "Small improvements in Home and Settings."
+      "Small improvements in the first screen."
      ]
     ]
    ]
