@@ -12,6 +12,15 @@ Your bank accounts, investments, loans, insurance and tax in one place, on your 
 
 The figures in the picture are invented.
 
+## See it first
+
+| | Germany | India |
+|---|---|---|
+| Tour, a video of a minute and a half | [Watch](https://github.com/VikramGopalan/vellhold/blob/main/see/Vellhold-tour-Germany.mp4) | [Watch](https://github.com/VikramGopalan/vellhold/blob/main/see/Vellhold-tour-India.mp4) |
+| Every tab, a PDF with 35 pages | [Open](https://github.com/VikramGopalan/vellhold/blob/main/see/Vellhold-Germany.pdf) | [Open](https://github.com/VikramGopalan/vellhold/blob/main/see/Vellhold-India.pdf) |
+
+Every name, company and amount in them is invented. If a video does not play on the page, press the download button there.
+
 ## Start it
 
 **Mac**
