@@ -1,0 +1,48 @@
+VELLHOLD, HOW TO START
+
+Vellhold shows your bank accounts, investments, loans, insurance and tax in one place.
+It runs only on your computer. There is no account and no cloud.
+Everything in detail, with pictures: double-click Guide.html.
+
+
+MAC
+
+1. Double-click the ZIP file to unpack it.
+2. Double-click "Start Vellhold.command" in the new folder.
+3. The Mac says it cannot check the file. Press "Done", not "Move to Bin".
+   Open System Settings, Privacy & Security, scroll down, press "Open Anyway".
+   The button is there for about an hour after the first try. This is needed only once.
+4. If Python is missing, the window says so and opens python.org. Install it, then start again.
+
+
+WINDOWS (10 or 11)
+
+1. Right-click the ZIP file and choose "Extract All". Do not start it from inside the ZIP file.
+2. Open the new folder and double-click "Start Vellhold.bat".
+3. If Windows shows "Windows protected your PC", choose "More info", then "Run anyway".
+4. If Python is missing, the window says so and opens python.org. Install it, then start again.
+
+
+AFTER THE START
+
+- The app opens in your browser at http://127.0.0.1:8790/app
+- Leave the small window open. Close it to end Vellhold.
+- To look around first, choose the invented household.
+- To begin with your own figures, choose Germany or India and follow the guided setup.
+
+
+A NEW VERSION
+
+You receive one file that ends with ".vellhold". Do not unpack it.
+In the app: Settings, New version, "Choose the update file". Your figures stay.
+
+
+SOMETHING WRONG, OR A WISH?
+
+In the app: Settings, Help. You write it, and you send it yourself.
+
+
+YOUR DATA
+
+Everything is in this folder: "data" holds your figures, "backups" one copy a day.
+Copy the whole folder to a USB drive now and then. Never delete it to install a new version.

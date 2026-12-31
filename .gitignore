@@ -1,0 +1,6 @@
+data/
+inbox/
+backups/
+temp/
+__pycache__/
+.DS_Store

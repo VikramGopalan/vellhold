@@ -1,0 +1,18 @@
+/* start.css: the first screen and the guided setup in the look of the app (Portfolio management): straight corners, one colour, no glow. Only in the neutral app */
+.aura{display:none}.hello2,.guide{--c:var(--accent)!important;--gc:var(--accent)!important}
+.hb svg,.guide .gm svg{border-radius:2px}.guide .gm svg{width:34px;height:34px}
+.hl h1{font-weight:500;letter-spacing:-.025em}.hl h1 em{background:none;-webkit-text-fill-color:currentColor;color:var(--accent)}
+#hi input{border-radius:2px;background:var(--card);height:46px}#hi .btn{height:46px;border-radius:2px}
+.hr{border:1px solid var(--line);background:var(--card);border-radius:2px;min-height:560px}.hr .bloom>svg{animation:none}.hr .bloom .full>path{fill:color-mix(in srgb,var(--accent) var(--s,16%),var(--card));animation:none;stroke:var(--accent);stroke-width:1.2}.hr .bloom .full:nth-of-type(3n)>path{--s:30%}.hr .bloom .full:nth-of-type(3n+1)>path{--s:22%}.hr .bloom .full>g{color:var(--accent)}.hr .bloom>div b svg{color:var(--accent)}
+.fly{--c:var(--accent)!important;border-radius:2px;box-shadow:none;animation:none}.fly i{border-radius:2px;background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.guide ol{gap:6px}.guide ol:before{height:1px;background:var(--line)}.guide ol:after{height:2px;background:var(--accent)}
+.guide ol li,.guide ol button{--c:var(--accent)!important}.guide ol i{border-radius:2px}.guide ol button,.guide ol .on{border-radius:2px;box-shadow:none}.guide ol .was i{background:color-mix(in srgb,var(--accent) 16%,var(--card));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}.guide ol .on i{background:var(--accent);color:var(--on,#fff)}.guide ol .on{border-color:var(--accent)}
+.guide .dropz,.guide .dropz.big3{border-radius:2px;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 3%,var(--card))}.guide .dropz .btn,.guide footer .btn{border-radius:2px!important}
+.guide .dreams button{--c:var(--accent)!important;background:var(--card);border:1px solid var(--line);border-radius:2px;animation:none}.guide .dreams .ic{border-radius:2px;background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent)}@media(hover:hover){.guide .dreams button:hover{transform:none;border-color:var(--accent)}}
+.guide .qareas button,.guide .needs,.guide .upf.needs,.guide .needi,.guide .blk{border-radius:2px}.guide .needp{border-radius:2px}
+:root[data-look] .guide .gside{border-radius:2px;background:var(--card)!important;color:var(--text);border:1px solid var(--line)}.guide .gside :is(b,h3,li){color:var(--text)!important}.guide .gside :is(.sub,p){color:var(--muted)!important}.guide .gside li i{border-radius:2px;--c:var(--accent)}
+.guide .gside .bloom g>path{fill:var(--card2);stroke:var(--line);stroke-width:1}.guide .gside .bloom .full>path{fill:color-mix(in srgb,var(--accent) 30%,var(--card));stroke:var(--accent)}.guide .gside .bloom .cur>path{stroke:var(--accent);stroke-width:2.5}.guide .gside .bloom g>g{color:var(--muted)}.guide .gside .bloom .full>g{color:var(--accent)}
+label.btn{display:inline-flex;align-items:center}
+:root[data-look=light] .guide .gside{--text:#0F1B2D;--muted:#4E5C73;--line:#D3DBE7;--card:#FFFFFF;--card2:#EAEFF6;--accent:#0B4FA8}
+.guide .stats>div{border-radius:2px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--accent);animation:none}.guide .stats .ic{--c:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent)}.guide .qcard{border-radius:2px}:root[data-look] :is(.guide,.mdrop) .needs{background:color-mix(in srgb,var(--v-orange) 6%,var(--card))}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;height:32px}

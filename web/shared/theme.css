@@ -1,0 +1,17 @@
+/* Themes: Deep ocean (default), Graphite, Daylight, Cream. Same colours as Portfolio Pulse. */
+:root{--bg:#0A1324;--card:#111D33;--card2:#17243D;--line:#1C2A45;--line2:#2A3B5C;--text:#E6EEF9;--muted:#A8B5CB;--dim:#9CABC4;--accent:#4FD1E0;--on-accent:#06202A;--trend:#E6EEF9;
+  --up:#5EE6A8;--down:#FF7B8A;--warn:#FFC857;--up-bg:#0F2E26;--down-bg:#3A1823;--warn-bg:#33290F;
+  --etf:#4FD1E0;--etf2:#B48CFF;--etf3:#F29BD0;--stock:#FFC857;--mm:#7AA2FF;--cash:#7AA2FF;--broker:#4E5E7A;color-scheme:only dark;box-sizing:border-box}
+:root[data-look=oceanorange]{--accent:#57BED2;--etf:#57BED2;--etf2:#DD7D2E;--etf3:#AB80D2;--stock:#F5C342;--mm:#5F81D4;--cash:#5F81D4}
+:root[data-look=graphite]{--bg:#111214;--card:#1A1C1F;--card2:#24272B;--line:#2A2D31;--line2:#3A3E44;--text:#EDEEF0;--muted:#B0B5BC;--dim:#A5AAB1;--accent:#3D9BFF;--on-accent:#06182B;--trend:#EDEEF0;
+  --up:#4ADE80;--down:#F87171;--warn:#FBBF24;--up-bg:#10291B;--down-bg:#34171A;--warn-bg:#33290F;--etf:#3D9BFF;--etf2:#D9A441;--etf3:#C084FC;--stock:#F0ABFC;--mm:#2FB58F;--cash:#2FB58F;--broker:#5A5F66}
+:root[data-look=daylight]{--bg:#F4F6FA;--card:#FFFFFF;--card2:#EEF2F8;--line:#E3E7EE;--line2:#CBD3DF;--text:#1B2230;--muted:#4B5568;--dim:#556074;--accent:#2563EB;--on-accent:#FFFFFF;--trend:#1B2230;
+  --up:#15803D;--down:#DC2626;--warn:#A34A07;--up-bg:#E7F6EC;--down-bg:#FDECEC;--warn-bg:#FDF1DC;--etf:#2563EB;--etf2:#D97706;--etf3:#7C3AED;--stock:#DB2777;--mm:#0891B2;--cash:#0891B2;--broker:#A3ACBA;color-scheme:only light}
+:root[data-look=cream]{--bg:#FAF6EE;--card:#FFFDF8;--card2:#F1EADD;--line:#E8DFCF;--line2:#D3C7B2;--text:#1F2433;--muted:#575143;--dim:#625C4E;--accent:#1E40AF;--on-accent:#FFFFFF;--trend:#1F2433;
+  --up:#15803D;--down:#B91C1C;--warn:#A34A07;--up-bg:#E6F2E8;--down-bg:#F9E5E2;--warn-bg:#F8EBD0;--etf:#1E40AF;--etf2:#B7791F;--etf3:#7C3AED;--stock:#BE185D;--mm:#0E7490;--cash:#0E7490;--broker:#A89C88;color-scheme:only light}
+:root[data-look=sage]{--bg:#F1F5F0;--card:#FFFFFF;--card2:#E9EFE8;--line:#DEE6DC;--line2:#C2CEC0;--text:#1D2A23;--muted:#47564E;--dim:#51615A;--accent:#2F6F52;--on-accent:#FFFFFF;--trend:#1D2A23;
+  --up:#2B752F;--down:#C0352F;--warn:#965208;--up-bg:#E4F2E4;--down-bg:#FBE9E7;--warn-bg:#FAEFD9;--etf:#1B774F;--etf2:#B87F3E;--etf3:#7C5CB8;--stock:#A55F86;--mm:#2B5D92;--cash:#2B5D92;--broker:#9DAAA1;color-scheme:only light}
+:root[data-look=mist]{--bg:#EDF0F4;--card:#FBFCFD;--card2:#E6EAF0;--line:#DBE0E8;--line2:#BFC8D4;--text:#222938;--muted:#495268;--dim:#535D73;--accent:#4553A3;--on-accent:#FFFFFF;--trend:#222938;
+  --up:#1B7A43;--down:#BE2F37;--warn:#98500A;--up-bg:#E1F1E7;--down-bg:#FAE6E7;--warn-bg:#F9EDD8;--etf:#5362A2;--etf2:#B0803E;--etf3:#8A4FA3;--stock:#A34C62;--mm:#299B8A;--cash:#299B8A;--broker:#A2ABB9;color-scheme:only light}
+:root[data-look=harbour]{--bg:#F5F8FA;--card:#FFFFFF;--card2:#EAF0F7;--line:#E0E6EE;--line2:#C3CEDD;--text:#1D2A45;--muted:#475168;--dim:#515B72;--accent:#264185;--on-accent:#FFFFFF;--trend:#132042;
+  --up:#3B7029;--down:#B02417;--warn:#985007;--up-bg:#E6F2E1;--down-bg:#FAE7E4;--warn-bg:#FBEEDF;--etf:#264185;--etf2:#DD7D2E;--etf3:#763AAB;--stock:#923244;--mm:#3E8FD5;--cash:#3F8E9D;--broker:#A5A5A5;color-scheme:only light}
