@@ -366,17 +366,16 @@ def many(c, j, at=paths):
 
 def always(c, L, before):
     """rules from this decision, one for every name in it. Other waiting payments of the same names follow it at once. Returns the numbers of the rules"""
-    made, names = {}, {(gang(r["text"], r["partner"]), r["cents"] > 0) for r in L}
+    made, subs = {}, {gang(r["text"], r["partner"]): r["sub"] for r in L}  # money in and money out alike, as the rule does later
     for r in L:
         k = key({"desc": r["text"], "cpty": r["partner"]})
         if k and (k, r["sub"]) not in made:
             made[k, r["sub"]] = c.execute("insert into category_rule(pos,text,applies,action,sub,note) values(?,?,?,?,?,?)", (place(c, k[1]), k[1], k[0], "Categorise", r["sub"], "")).lastrowid
-    subs = {(gang(r["text"], r["partner"]), r["cents"] > 0): r["sub"] for r in L}
     move = {r[0] for r in c.execute("select sub from category where kind='Not Reported'")}
     had = {b["id"] for b in before}
     for x in [dict(x) for x in c.execute("select * from payment where status in (?,?)", WAIT)]:
-        g = (gang(x["text"], x["partner"]), x["cents"] > 0)
-        if g[0] and g in names and x["id"] not in had and not (subs[g] in move and by_card(x)):
+        g = gang(x["text"], x["partner"])
+        if g and g in subs and x["id"] not in had and not (subs[g] in move and by_card(x)):
             before.append(dict(x))
             day, late = due(x["date"], subs[g], x["text"])
             x.update(sub=subs[g], status="OK", note=late, date=day)
