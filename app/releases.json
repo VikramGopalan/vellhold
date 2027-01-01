@@ -1,8 +1,8 @@
 {
- "version": "0.28",
+ "version": "0.29",
  "releases": [
   {
-   "v": "0.28",
+   "v": "0.29",
    "date": "2027-01-01",
    "title": "Fixed bugs and small improvements",
    "groups": [
