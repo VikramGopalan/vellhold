@@ -167,6 +167,9 @@ function draw() {
   scrollTo(0, y);
 }
 const find = id => tab === "rev" && kept.has(id) ? (kept.get(id).done ? S.by.get(id) : kept.get(id).row) : S.by.get(id);
+// the app says that figures have changed: this page stays as it is, only what is really new is added
+const print = s => JSON.stringify([s.all, s.cats]);
+addEventListener("message", async e => { if (e.source !== parent || !e.data || e.data.hf !== "fresh" || !S || busy) return; try { const r = await (await fetch("/income/data")).json(); if (busy || !r.all || print(r) === print(S)) return; take(r); const w = new Set(S.wait.map(x => x.row[0])); for (const [i, k] of kept) if (!k.done && !w.has(i)) { const b = S.by.get(i); if (!b) kept.delete(i); else kept.set(i, {...k, done: b[6] === "Out" ? {out: 1} : {sub: b[5] || ""}}); } const a = document.activeElement; if (!(a && a.matches("input:not([type=checkbox]),select")) && ![...ui.values()].some(u => u.open)) draw(); } catch (x) {} });
 const follow = async id => { if (await send({do: "always", id})) { const w = kept.get(id); for (const [i, x] of kept) if (w && x.done && x.done.sub === w.done.sub && GK(x) === GK(w)) kept.set(i, {...x, done: {...x.done, al: true}}); draw(); say("Done. The next ones follow by themselves.", S.did); } };
 // selecting: one payment, a name, everything found, or with Shift a whole stretch
 document.addEventListener("click", e => { const t = e.target; if (!t.matches || !t.matches(".ck")) return; const on = t.checked, d = t.dataset; let L;
