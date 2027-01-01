@@ -94,27 +94,55 @@ def free(name):
 
 
 def move(a, b):
-    for i in range(12):  # on Windows a virus scanner may hold a file for a moment
+    for i in range(6):  # on Windows a virus scanner may hold a file for a moment
         try: return os.rename(a, b)
         except PermissionError:
-            if i == 11: raise
+            if i == 5: raise
             time.sleep(.5)
+
+
+def lay(a, b):
+    """writes the files of a over those of b, one by one, and takes away what a does not have. For a folder that Windows does not let go, because a window or another program has it open"""
+    want = set()
+    for d, _, F in os.walk(a):
+        for n in F:
+            p = os.path.join(d, n); q = os.path.normpath(os.path.join(b, os.path.relpath(p, a))); want.add(os.path.normcase(q)); os.makedirs(os.path.dirname(q), exist_ok=True)
+            for i in range(12):
+                try: shutil.copyfile(p, q); break
+                except PermissionError:
+                    if i == 11: raise
+                    time.sleep(.5)
+    for d, _, F in os.walk(b, topdown=False):
+        for n in F:
+            if os.path.normcase(os.path.normpath(os.path.join(d, n))) not in want:
+                try: os.remove(os.path.join(d, n))
+                except OSError: pass  # a file too many does no harm
+        try: d != b and os.rmdir(d)
+        except OSError: pass
 
 
 def swap(new, keep):
     """the program of this folder goes to keep, the one of the folder new takes its place. All or nothing"""
-    os.makedirs(keep); done = []
+    os.makedirs(keep); done, over = [], []
     try:
         for n in ("app", "web", *TOP):
             a, b = os.path.join(paths.ROOT, n), os.path.join(keep, n)
-            if os.path.exists(a) and os.path.exists(os.path.join(new, n)): move(a, b); done.append(n)
+            if os.path.exists(a) and os.path.exists(os.path.join(new, n)):
+                try: move(a, b); done.append(n)
+                except PermissionError:
+                    if not os.path.isdir(a): raise
+                    shutil.copytree(a, b, ignore=shutil.ignore_patterns("__pycache__")); over.append(n)
         for n in ("app", "web", *TOP):
             a, b = os.path.join(new, n), os.path.join(paths.ROOT, n)
-            if os.path.isdir(a): shutil.copytree(a, b)
+            if n in over: lay(a, b)
+            elif os.path.isdir(a): shutil.copytree(a, b)
             elif os.path.exists(a): shutil.copy2(a, b)
         c = os.path.join(paths.ROOT, "Start Vellhold.command"); os.path.exists(c) and os.chmod(c, 0o755)
     except Exception as e:
         print("Renew:", type(e).__name__, flush=True)
+        for n in over:
+            try: lay(os.path.join(keep, n), os.path.join(paths.ROOT, n))
+            except OSError as x: print("Renew, back:", type(x).__name__, flush=True)
         for n in done:
             a = os.path.join(paths.ROOT, n)
             if os.path.isdir(a): shutil.rmtree(a, ignore_errors=True)
