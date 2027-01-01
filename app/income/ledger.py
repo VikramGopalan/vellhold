@@ -192,6 +192,7 @@ def bring(files=None, at=paths):
 def who(t):
     """a short name for a payment"""
     raw = re.sub(r"\s+", " ", t["cpty"] or t["desc"]).strip()
+    raw = re.sub(r"^\d{5,}[\W_]*(?=.*[^\W\d_]{3})", "", raw)  # a long number in front says nothing
     s = re.split(r"//|\d{3,}", raw)[0].strip(" .,;:/-+") or raw
     s = s[:60]
     return s.title() if s.isupper() and len(s) > 4 else s
@@ -202,8 +203,18 @@ def key(t):
     raw = re.sub(r"\s+", " ", t["cpty"]).strip()
     if len(raw) > 3:
         return "Counterparty", raw
-    s = re.split(r"//|\d{3,}", re.sub(r"\s+", " ", t["desc"]))[0].strip(" .,;:/-+")
+    s = re.split(r"//|\d{3,}", re.sub(r"^\W*\d{5,}[\W_]*(?=.*[^\W\d_]{3})", "", re.sub(r"\s+", " ", t["desc"])))[0].strip(" .,;:/-+")
     return ("Description", s) if len(s) > 3 else None
+
+
+FIRM = re.compile(r"\b(PRIVATE|PVT|LIMITED|LTD|LLP|GMBH|AG|SE|INC|KG|MR|MRS|MS|SHRI|SMT)\b")
+
+
+def gang(text, partner):
+    """payments with the same answer belong together: the name without numbers, spaces and the form of the firm. "" if there is no name"""
+    s = re.sub(r"[\W\d_]+", " ", bank.raw_key(who({"desc": text, "cpty": partner})))
+    s = (FIRM.sub(" ", s) if len(FIRM.sub(" ", s).strip()) > 2 else s).replace(" ", "")
+    return s if len(s) > 2 else ""
 
 
 def ideas(t, find, often):
@@ -235,8 +246,12 @@ def state(at=paths):
         for t in [t for t in J if t["amount"] < 0 and t["status"] == "OK" and find.type_of.get(t["sub"]) == "Expense"][-600:]:
             shops[t["sub"]].add(who(t))
         often, wait = sorted(shops, key=lambda x: -len(shops[x]))[:3], []
-        turned = {r[0] for r in c.execute("select distinct entry from payment_change")}
-        line = lambda t: [t["id"], t["date"].isoformat(), who(t), t["desc"], cents(t["amount"]), t["sub"], t["status"], "" if t["status"] in WAIT else t["note"], t["cpty"], int(t["id"] in turned), int(by_card(t) and t["amount"] < 0)]
+        turned = {}  # payment: how many payments come back when its newest decision is taken back
+        for h in c.execute("select before from payment_change order by id"):
+            B = [b["id"] for b in json.loads(h[0])]
+            turned.update(dict.fromkeys(B, len(B)))
+        did = c.execute("select max(id) from payment_change").fetchone()[0]
+        line = lambda t: [t["id"], t["date"].isoformat(), who(t), t["desc"], cents(t["amount"]), t["sub"], t["status"], "" if t["status"] in WAIT else t["note"], t["cpty"], turned.get(t["id"], 0), int(by_card(t) and t["amount"] < 0)]
         for t in J:
             if t["status"] not in WAIT:
                 continue
@@ -245,11 +260,12 @@ def state(at=paths):
             if p and cents(t["amount"]) > cents(p["amount"]):  # more than the usual salary: the rest is most likely the bonus
                 parts = [[t["sub"], cents(p["amount"])], ["Bonus", cents(t["amount"]) - cents(p["amount"])]]
             rule = find.rule_for(t)
+            x["g"] = gang(t["desc"], t["cpty"])
             x["parts"], x["always"] = parts, bool(key(t)) and not (rule and rule[0] == "Review")
             wait.append(x)
         a = c.execute("select at from payment_import order by id desc limit 1").fetchone()
         s = c.execute("select sum(new),sum(review)+sum(checks) from payment_import where at=?", (a[0],)).fetchone() if a else (0, 0)
-        return {"cats": [[k, sub, kind] for k, sub, kind in K], "move": MOVE, "wait": sorted(wait, key=lambda x: x["row"][1]), "all": [line(t) for t in sorted(J, key=lambda t: (t["date"], t["id"]), reverse=True)], "last": {"new": s[0] or 0, "asked": s[1] or 0, "at": (a[0] if a else "")[:10]}}
+        return {"cats": [[k, sub, kind] for k, sub, kind in K], "move": MOVE, "did": did, "wait": sorted(wait, key=lambda x: x["row"][1]), "all": [line(t) for t in sorted(J, key=lambda t: (t["date"], t["id"]), reverse=True)], "last": {"new": s[0] or 0, "asked": s[1] or 0, "at": (a[0] if a else "")[:10]}}
 
 
 def one(c, i):
@@ -266,7 +282,12 @@ def put(c, r):
 def act(j, at=paths):
     """one decision. Everything can be undone"""
     with LOCK, db(at) as c:
-        do, r = j.get("do"), one(c, j.get("id") or 0)
+        do = j.get("do")
+        if do == "many":
+            return many(c, j, at)
+        if do == "undo" and j.get("change"):
+            return undo(c, 0, int(j["change"]))
+        r = one(c, j.get("id") or 0)
         have = {s for _, s, _ in cats(c)}
         if do == "undo":
             undo(c, r["id"])
@@ -280,7 +301,11 @@ def act(j, at=paths):
             r.update(sub=j["sub"], status="OK", note=own or late, date=day)
             put(c, r)
             if j.get("always"):
-                rule = always(c, r, before)
+                rule = always(c, [r], before)
+        elif do == "always":
+            if r["status"] != "OK":
+                raise No("Choose a category first.")
+            rule = always(c, [r], before)
         elif do == "split":
             parts = [(str(s), int(v)) for s, v in j.get("parts") or []]
             if not 2 <= len(parts) <= 8 or any(v <= 0 or s not in have for s, v in parts):
@@ -309,27 +334,67 @@ def act(j, at=paths):
             put(c, r)
         else:
             raise No("This is not possible here.")
-        c.execute("insert into payment_change(at,entry,what,before,added,rule) values(?,?,?,?,?,?)", (dt.datetime.now().isoformat(timespec="seconds"), r["id"], do, json.dumps(before, ensure_ascii=False), json.dumps(added), rule))
+        c.execute("insert into payment_change(at,entry,what,before,added,rule) values(?,?,?,?,?,?)", (dt.datetime.now().isoformat(timespec="seconds"), r["id"], do, json.dumps(before, ensure_ascii=False), json.dumps(added), json.dumps(rule) if rule else None))
 
 
-def always(c, r, before):
-    """a rule from this decision. Other waiting payments of the same partner follow it at once"""
-    t = {"desc": r["text"], "cpty": r["partner"], "amount": r["cents"] / 100}
-    k = key(t)
-    if not k:
-        return None
-    top = c.execute("select min(pos) from category_rule where action<>'Skip'").fetchone()[0]
-    skip = c.execute("select max(pos) from category_rule where action='Skip'").fetchone()[0]
-    i = c.execute("insert into category_rule(pos,text,applies,action,sub,note) values(?,?,?,?,?,?)", ((top if top is not None else 1) - .001 if skip is None or top is None or top > skip else skip + .001, k[1], k[0], "Categorise", r["sub"], "")).lastrowid
-    move = c.execute("select 1 from category where sub=? and kind='Not Reported'", (r["sub"],)).fetchone()
-    own = bank.Categoriser([], [("", r["sub"], "")], [(k[1], k[0], "Categorise", r["sub"], "")])
-    for x in [dict(x) for x in c.execute("select * from payment where status in (?,?) and id<>?", (*WAIT, r["id"]))]:
-        if (x["cents"] > 0) == (r["cents"] > 0) and not (move and by_card(x)) and own.rule_for({"desc": x["text"], "cpty": x["partner"]}):
+def many(c, j, at=paths):
+    """one decision for several payments: a category, or left out. One undo takes all of it back"""
+    ids, sub = list(dict.fromkeys(int(i) for i in j.get("ids") or []))[:20000], j.get("sub")
+    L = [dict(r) for r in map(lambda i: c.execute("select * from payment where id=?", (i,)).fetchone(), ids) if r]
+    if not L:
+        raise No("Select at least one payment.")
+    if not j.get("out"):
+        kind = c.execute("select kind from category where sub=?", (sub,)).fetchone()
+        if not kind:
+            raise No("This category does not exist.")
+        if kind[0] == "Not Reported":
+            L = [r for r in L if not (by_card(r) and r["cents"] < 0)]
+            if not L:
+                raise No("A payment by credit card is spending. Choose what it was for.")
+    before = [dict(r) for r in L]
+    for r in L:
+        own = "" if r["status"] in WAIT else r["note"]
+        if j.get("out"):
+            r.update(status=OUT, note=own)
+        else:
+            day, late = due(r["date"], sub, r["text"], at)
+            r.update(sub=sub, status="OK", note=own or late, date=day)
+        put(c, r)
+    rule = always(c, L, before) if j.get("always") and not j.get("out") else None
+    c.execute("insert into payment_change(at,entry,what,before,added,rule) values(?,?,?,?,?,?)", (dt.datetime.now().isoformat(timespec="seconds"), L[0]["id"], "many", json.dumps(before, ensure_ascii=False), "[]", json.dumps(rule) if rule else None))
+
+
+def always(c, L, before):
+    """rules from this decision, one for every name in it. Other waiting payments of the same names follow it at once. Returns the numbers of the rules"""
+    made, names = {}, {(gang(r["text"], r["partner"]), r["cents"] > 0) for r in L}
+    for r in L:
+        k = key({"desc": r["text"], "cpty": r["partner"]})
+        if k and (k, r["sub"]) not in made:
+            made[k, r["sub"]] = c.execute("insert into category_rule(pos,text,applies,action,sub,note) values(?,?,?,?,?,?)", (place(c, k[1]), k[1], k[0], "Categorise", r["sub"], "")).lastrowid
+    subs = {(gang(r["text"], r["partner"]), r["cents"] > 0): r["sub"] for r in L}
+    move = {r[0] for r in c.execute("select sub from category where kind='Not Reported'")}
+    had = {b["id"] for b in before}
+    for x in [dict(x) for x in c.execute("select * from payment where status in (?,?)", WAIT)]:
+        g = (gang(x["text"], x["partner"]), x["cents"] > 0)
+        if g[0] and g in names and x["id"] not in had and not (subs[g] in move and by_card(x)):
             before.append(dict(x))
-            day, late = due(x["date"], r["sub"], x["text"])
-            x.update(sub=r["sub"], status="OK", note=late, date=day)
+            day, late = due(x["date"], subs[g], x["text"])
+            x.update(sub=subs[g], status="OK", note=late, date=day)
             put(c, x)
-    return i
+    return list(made.values())
+
+
+def place(c, text):
+    """the newest rule is asked first, but a longer name that contains this one stays before it"""
+    t, P = bank.raw_key(text), [(r["pos"], bank.raw_key(r["text"]), r["action"]) for r in c.execute("select pos,text,action from category_rule order by pos,id")]
+    skip, rest = [p for p, _, a in P if a == "Skip"], [p for p, _, a in P if a != "Skip"]
+    top = min(rest) if rest else 1
+    first = top - .001 if not skip or not rest or top > max(skip) else max(skip) + .001
+    longer = [p for p, x, a in P if a == "Categorise" and t in x and t != x]
+    if not longer or any(x == t for _, x, _ in P):
+        return first
+    after = [p for p in rest if p > max(longer)]
+    return max(first, (max(longer) + min(after)) / 2 if after else max(longer) + 1)
 
 
 # ---------- the rules the person can see and change ----------
@@ -390,19 +455,25 @@ def rule_delete(i, at=paths):
             raise No("This rule does not exist any more.")
 
 
-def undo(c, i):
-    h = c.execute("select * from payment_change where entry=? order by id desc limit 1", (i,)).fetchone()
-    if not h:
+def undo(c, i, change=None):
+    """takes back the newest decision this payment was part of, with everything that decision did"""
+    later = set()
+    for h in c.execute("select * from payment_change order by id desc").fetchall():
+        B = json.loads(h["before"])
+        if h["id"] == change if change else i in {b["id"] for b in B}:
+            break
+        later |= {b["id"] for b in B}
+    else:
         raise No("There is nothing to undo.")
-    new = json.loads(h["added"])
-    for x in new:
+    there = {r[0] for r in c.execute("select id from payment")}
+    for x in json.loads(h["added"]):
         c.execute("delete from payment where id=?", (x,))
-        c.execute("delete from payment_change where entry=?", (x,))
-    for b in json.loads(h["before"]):
-        if b["id"] == i or not c.execute("select 1 from payment_change where entry=? and id>?", (b["id"], h["id"])).fetchone():
+        c.execute("delete from payment_change where entry=? and what<>'many'", (x,))
+    for b in B:
+        if b["id"] in there and b["id"] not in later:
             put(c, b)
-    if h["rule"]:
-        c.execute("delete from category_rule where id=?", (h["rule"],))
+    for r in json.loads(str(h["rule"])) if str(h["rule"]).startswith("[") else [h["rule"]]:
+        c.execute("delete from category_rule where id=?", (r,))
     c.execute("delete from payment_change where id=?", (h["id"],))
 
 

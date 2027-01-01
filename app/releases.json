@@ -1,17 +1,16 @@
 {
- "version": "0.26",
+ "version": "0.27",
  "releases": [
   {
-   "v": "0.26",
-   "date": "2026-12-31",
+   "v": "0.27",
+   "date": "2027-01-01",
    "title": "Fixed bugs and small improvements",
    "groups": [
     [
      "In this version",
      [
       "Fixed bugs.",
-      "The passbook of the EPFO can be uploaded (India).",
-      "Improvements in Investments."
+      "Payments are sorted faster: several at once, with a search."
      ]
     ]
    ]
