@@ -1,15 +1,16 @@
 {
- "version": "0.32",
+ "version": "0.33",
  "releases": [
   {
-   "v": "0.32",
-   "date": "2027-01-01",
+   "v": "0.33",
+   "date": "2027-01-02",
    "title": "Fixed bugs and small improvements",
    "groups": [
     [
      "In this version",
      [
       "Fixed bugs.",
+      "The list of fixed deposits of a bank can be uploaded (India).",
       "Payments are sorted faster: several at once, with a search."
      ]
     ]

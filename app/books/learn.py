@@ -251,6 +251,8 @@ def upload(name_, body, want="", word=""):
     if end in (".ods", ".xlsb"): raise No("This is a different kind of table. Save it as an Excel file (.xlsx) or as a CSV file, then choose that one.")
     if end in (".xlsx", ".xlsm"): body = tables.sheet(body); n = os.path.splitext(n)[0] + ".csv"; end = ".csv"
     was, note = False, ""
+    lent = fd_text(body, word) if end == ".pdf" and body.startswith(b"%PDF") else ""
+    if lent: body = lent.encode(); n = os.path.splitext(n)[0] + ".txt"; end = ".txt"; was = True  # a list of fixed deposits, wherever it was dropped
     if end == ".pdf" and want in ("bank", "any") and body.startswith(b"%PDF"):
         got = statement(body, word, want)
         if isinstance(got, dict): return got
@@ -267,7 +269,7 @@ def upload(name_, body, want="", word=""):
             body = c or t.encode(); end = ".csv" if c else ".txt"; n = os.path.splitext(n)[0] + end
             if want == "broker" and not c: raise No("This is not the statement of CAMS or KFintech. Your broker offers a list of all trades as an Excel or CSV file.")
             was = not c
-    letter = want in ("loan", "cover", "pension", "pay", "tax")
+    letter = was or want in ("loan", "cover", "pension", "pay", "tax")
     if want == "any": letter = end == ".pdf" or was
     if end in (".jpg", ".jpeg", ".png", ".heic", ".tif", ".tiff", ".webp"): raise No("This is a picture. The app cannot read pictures, so please type the figures in.")
     if end == ".pdf" and body.startswith(b"%PDF") and want in ("any", "broker") and land.code() == "IN":
@@ -370,6 +372,42 @@ def passbook(p):
     return {"name": next(a["name"] for a in c["accounts"] if a["id"] == i), "v": B[m], "month": m, "years": len(R["years"]), "months": len(F)}
 
 
+def fd_text(body, word=""):
+    """the text of a PDF that lists fixed deposits, "" if it is something else"""
+    from connectors import fd, pdfwords
+    try:
+        if pdfwords.locked(body) and not word: return ""
+        t = pdfwords.text(body, word); return t if fd.knows(t) else ""
+    except Exception: return ""
+
+
+def deposits(p):
+    """the list of all fixed deposits. Its totals prove it, so it counts at once. None if it is something else"""
+    from connectors import fd
+    try:
+        with open(p, "rb") as f: b = f.read()
+        t = b.decode("utf-8", "replace") if p.endswith(".txt") else fd_text(b)
+    except OSError: return None
+    if not t or not fd.knows(t): return None
+    if land.code() != "IN": raise No("This is a list of fixed deposits in rupees. Your figures are in euros, so please type the value in under Add data.")
+    R = fd.read(t)
+    if not R: raise No("The app knows this as a list of fixed deposits, but its lines do not add up to the printed total, so nothing was taken over. Please type the deposits in, under Add data.")
+    c = book.config(); F = c.setdefault("fds", {}); A = {a["id"]: a for a in c["accounts"]}; now = dt.date.today(); new, sum_ = 0, 0
+    for i in [i for i in F if i not in A]: F.pop(i)
+    hand = [a["name"] for a in c["accounts"] if a["id"] not in F and a["kind"] == "asset" and re.search(r"\bFDs?\b|fixed deposit", a["name"], re.I)]
+    title = lambda x: "Fixed deposit %s, until %s" % (x["end4"], dt.date.fromisoformat(x["end"]).strftime("%b %Y"))
+    for x in R["list"]:
+        i = next((i for i, o in F.items() if o["no"] == x["no"]), None)
+        if not i:
+            i = book._id("Fixed deposit " + x["end4"], set(A)); new += 1
+            A[i] = {"id": i, "name": title(x), "cls": "Bonds", "kind": "asset", "category": "Investments", "country": land.name()}; c["accounts"].append(A[i])
+        elif A[i]["name"] == title(F[i]): A[i]["name"] = title(x)
+        c["entries"][i] = {x["start"][:7]: x["p"]}; F[i] = {**x, "who": R["who"]}; sum_ += fd.worth(x, now.isoformat()) or 0
+    gone = [o for o in F.values() if o["who"] == R["who"] and not o.get("gone") and o["no"] not in {x["no"] for x in R["list"]}]
+    for o in gone: o["gone"] = min(now.isoformat()[:7], o["end"][:7])
+    book.keep(c); return {"n": len(R["list"]), "new": new, "v": round(sum_, 2), "gone": len(gone), "hand": hand[:1]}
+
+
 def funds_letter(body):
     """the Consolidated Account Statement of all mutual funds, as a table. None if it is something else"""
     from connectors import cas, pdfwords
@@ -450,6 +488,8 @@ def table(p, kind):
 def letter(f, kind):
     """reads a letter and puts it away. The figures go back to the page, where the person looks at them first"""
     import shutil, time
+    q = _place(f); x = deposits(q) if q.lower().endswith((".txt", ".pdf")) else None
+    if x: d = os.path.join(paths.DATA, "letters"); os.makedirs(d, exist_ok=True); shutil.move(q, os.path.join(d, time.strftime("%Y%m%d-%H%M%S ") + os.path.basename(q))); return {"kind": "fd", "fd": x}
     if kind not in ("loan", "cover", "pension", "pay", "tax", "any"): raise No("This is not possible here.")
     p = _place(f)
     if p.lower().endswith(".csv"): return table(p, kind)

@@ -80,6 +80,15 @@ def roll(today=None):
         elif typed and a["cls"] == "Vehicle":
             for m in months: v = car(typed, a.get("loses", 12), m, a.get("before")); v is None or rows[m]["bal"].__setitem__(i, v)
             if not a.get("before"): rows[min(typed)]["flow"][i] = typed[min(typed)]  # the day it was bought is no gain
+        elif typed and i in (c.get("fds") or {}):  # a fixed deposit grows by itself. What is typed in later counts more
+            from connectors import fd
+            x = c["fds"][i]; first = x["start"][:7]; hand = None
+            for m in months:
+                if m in typed and m > first: hand = typed[m]
+                v = fd.worth(x, min(end(m), today)) if hand is None else hand
+                if x.get("gone") and m >= x["gone"]: v = 0; m == x["gone"] and rows[m]["flow"].__setitem__(i, -(fd.worth(x, today) if hand is None else hand))
+                if v is not None: rows[m]["bal"][i] = v
+            if first in rows: rows[first]["flow"][i] = round(rows[first]["flow"].get(i, 0) + x["p"], 2)
         elif typed:
             v = typed[min(typed)] if a.get("before") else None  # nobody knows what it was before: then it was the same
             for m in months:
@@ -210,7 +219,7 @@ def value(j):
 def remove(i):
     c = config()
     if any(x["acct"] == i for x in things().values()): raise No("There are purchases in this account. It stays.")
-    c["accounts"] = [a for a in c["accounts"] if a["id"] != i]; c["entries"].pop(i, None); c["loans"].pop(i, None); (c.get("banks") or {}).pop(i, None); (c.get("paid") or {}).pop(i, None); keep(c)
+    c["accounts"] = [a for a in c["accounts"] if a["id"] != i]; c["entries"].pop(i, None); c["loans"].pop(i, None); (c.get("banks") or {}).pop(i, None); (c.get("paid") or {}).pop(i, None); (c.get("fds") or {}).pop(i, None); keep(c)
 
 
 CODE = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")
